@@ -23,26 +23,38 @@
       <div id="location" class="location" hidden></div>
       <div id="prompt" class="prompt" hidden></div>
       <div id="toast" class="toast" role="status" hidden></div>
+      <div id="vossAlert" class="voss-alert" role="status" hidden><canvas id="vossFace" width="144" height="144" aria-hidden="true"></canvas><div><strong id="reactionTitle">Voss is suspicious</strong><span id="reactionReason"></span><span id="reactionPoints"></span></div></div>
       <div id="fade" class="fade"></div>
       <div class="overlay intro" id="intro">
         <div class="dialog">
           <p class="eyebrow" id="storyLabel"></p>
           <h2 id="storyTitle"></h2>
           <div id="storyText"></div>
+          <div id="profile" class="profile" hidden>
+            <label class="field" for="playerName">Name in the house ledger</label>
+            <input id="playerName" maxlength="18" placeholder="Alex Reed" autocomplete="off" spellcheck="false">
+            <fieldset class="gender"><legend>Register entry</legend>
+              <label><input type="radio" name="gender" value="woman" checked><span>Woman</span></label>
+              <label><input type="radio" name="gender" value="man"><span>Man</span></label>
+              <label><input type="radio" name="gender" value="nonbinary"><span>Non-binary</span></label>
+            </fieldset>
+            <p class="hint">Voss will use this name. It changes your look in the house.</p>
+          </div>
           <div class="actions"><button class="primary" id="nextStory">Start prologue</button><button id="resume" hidden>Load checkpoint</button></div>
         </div>
       </div>
       <div class="overlay" id="modal" hidden><section class="dialog" role="dialog" tabindex="-1" aria-labelledby="modalTitle"><p class="eyebrow" id="modalLabel"></p><h2 id="modalTitle"></h2><div id="modalContent"></div><div class="actions" id="modalButtons"></div></section></div>
     </section>
     <aside id="gameHud" aria-label="Case status" hidden>
-      <div class="card shift"><div><span class="eyebrow" id="phase">DAY 1 • ARRIVAL</span><strong id="clock">08:55 AM</strong></div><span id="lives">3 attempts</span></div>
+      <div class="card shift"><div><span class="eyebrow" id="phase">DAY 1 • ARRIVAL</span><strong id="clock">08:55 AM</strong><p id="whoami">Alex Reed • housekeeper</p><p id="returnTimer"></p></div><span id="lives">3 attempts</span></div>
       <div class="card"><div class="row"><span class="eyebrow">SUSPICION</span><strong id="suspicion">0%</strong></div><progress id="meter" value="0" max="100"></progress><p id="butcherState">Awaiting arrival</p><p id="suspicionReason">Voss reacts to missed duties, noise he hears, and snooping he sees.</p><details class="suspicion-rules"><summary>How suspicion rises</summary><ul id="suspicionRules"></ul></details></div>
       <div class="card"><div class="row"><span class="eyebrow">FLOOR MAP</span><button id="toggleMap" aria-expanded="true">Hide</button></div><canvas id="mini" width="420" height="290" aria-label="Map of explored areas"></canvas><p id="mapLabel">Explored rooms</p><button id="floorPlan" hidden aria-expanded="false">Enlarge map</button><canvas id="largeMap" class="plan" width="700" height="490" aria-label="Expanded floor plan" hidden></canvas></div>
-      <div class="card"><div class="row"><span class="eyebrow">SHIFT DUTIES</span><strong id="count">0 / 0</strong></div><ul id="duties"></ul><p id="objective">Answer the household notice.</p></div>
+      <div class="card"><div class="row"><span class="eyebrow">SHIFT DUTIES</span><strong id="count">0 / 0</strong></div><progress id="taskBar" value="0" max="9"></progress><ul id="duties"></ul><p id="objective">Answer the household notice.</p></div>
+      <div class="card"><span class="eyebrow">CASE PROGRESS</span><ul id="caseProgress" class="case-progress"></ul></div>
       <section class="card" id="caseNotebook" aria-label="Investigation Notebook" hidden><div class="row"><span class="eyebrow">NOTEBOOK</span><button id="closeNotes">Close</button></div><div id="caseNotes"></div></section>
     </aside>
   </div>
-  <footer id="gameControls" hidden><span><kbd>WASD</kbd> or <kbd>Arrows</kbd> Move</span><span><kbd>Shift</kbd> Sneak</span><span><kbd>E</kbd> Interact</span><span><kbd>Q</kbd> Investigate</span><span><kbd>Tab</kbd> Notebook</span><span><kbd>M</kbd> Map</span><button id="restart" hidden>Restart</button></footer>
+  <footer id="gameControls" hidden><span><kbd>WASD</kbd> or <kbd>Arrows</kbd> Move</span><span><kbd>Shift</kbd> Sneak</span><span><kbd>E</kbd> Interact</span><span><kbd>Q</kbd> Investigate</span><span><kbd>Space</kbd> Work</span><span><kbd>Tab</kbd> Notebook</span><span><kbd>M</kbd> Map</span><button id="restart" hidden>Restart</button></footer>
 </main>
 </body>
 </html>

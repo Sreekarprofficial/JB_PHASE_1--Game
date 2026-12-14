@@ -53,7 +53,7 @@ const stations = [
   station("wardrobe",1,450,213,"Bedroom Wardrobe",{hide:true}),
   station("bath",1,286,619,"Tub & Vanity",{task:"Scrub the bathroom",mode:"clean",
     clue:["cabinet","Medicine Cabinet Photo","A label in the cabinet matches an entry in the ledger."],photo:true}),
-  station("bed",1,602,271,"Servant's Cot & Trunk",{save:true}),
+  station("bed",1,602,271,"Servant's Cot & Trunk",{save:true,sleep:true}),
   station("down",1,528,454,"Grand Staircase",{travel:[0,608,469]}),
   station("roofup",1,809,452,"Roof Hatch",{travel:[3,388,425]}),
   station("trophy",1,761,637,"Trophy Chest",{clue:["trophy","Missing Person’s Name Tag","The chest holds an item from the missing-person file."],portable:true}),
