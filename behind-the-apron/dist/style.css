@@ -15,7 +15,10 @@ button:focus-visible,canvas:focus-visible{outline:2px solid #f0c888;outline-offs
 .primary{background:#d6aa6e;color:#1e140e;border-color:#f0c888;font-weight:750}
 .primary:hover{background:#efc789}
 button kbd{margin-left:4px}
-.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(235px,270px);align-items:start;gap:14px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(245px,300px);align-items:start;gap:14px}
+.layout.prologue{display:block}
+.prologue .stage{width:min(100%,1080px);margin:auto}
+.prologue #screen{max-height:calc(100vh - 130px);min-height:420px;object-fit:cover}
 .stage{position:relative;overflow:hidden;background:#14100f;border:1px solid var(--line);border-radius:8px;isolation:isolate}
 #screen{width:100%;height:auto;display:block;image-rendering:auto}
 .location,.prompt,.toast{position:absolute;background:#201915ed;border:1px solid #745b43;border-radius:5px;padding:6px 10px;pointer-events:none}
@@ -27,9 +30,11 @@ button kbd{margin-left:4px}
 .overlay{position:absolute;inset:0;background:#110d0d91;display:grid;place-items:center;padding:12px;overflow:auto}
 .intro{align-items:end;background:linear-gradient(transparent 8%,#0f0c0cbe 75%)}
 .dialog{margin:auto;width:min(100%,615px);max-height:100%;overflow:auto;padding:clamp(13px,2.7vw,26px);background:#231b17fa;border:1px solid #916d4e;border-radius:7px;box-shadow:0 14px 42px #000a}
-.intro .dialog{margin:auto auto 0}
+.intro .dialog{margin:auto auto 0;background:#211917f7;border-top-color:#c09968}
 .dialog .actions{justify-content:flex-start;flex-wrap:wrap;margin-top:13px}
-#storyText{min-height:3em}
+#storyText{min-height:4.8em;color:#efe1cf}
+#storyText p{margin:6px 0}
+.story-line:empty{display:none}
 aside{display:grid;gap:8px}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:9px 11px}
 .card p,.card li,.shift>span{color:var(--quiet);font-size:.88rem}
@@ -37,6 +42,13 @@ aside{display:grid;gap:8px}
 progress{width:100%;height:8px;accent-color:#e68376}
 #mini{display:block;width:100%;background:#151311;margin-top:5px;border-radius:4px}
 #toggleMap{font-size:.82rem;padding:3px 8px}
+#floorPlan{width:100%;font-size:.85rem;padding:5px 8px}
+#suspicionReason{border-top:1px solid var(--line);padding-top:6px;color:#efd7bc}
+.suspicion-rules{font-size:.86rem;color:var(--quiet)}
+.suspicion-rules summary{cursor:pointer;color:#f1d6af}
+.suspicion-rules ul{padding-left:18px;margin:5px 0 0}
+.suspicion-rules li{margin:4px 0}
+.plan{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:5px;margin-top:8px;background:#181b1c}
 #duties{list-style:none;margin:5px 0;padding:0}
 #duties li{margin:3px 0}
 #duties .done{color:#a9cf9a}

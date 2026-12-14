@@ -1,14 +1,20 @@
 "use strict";
 
 const story = [
-  ["HOLLOW HOUSE POLICE • 07","Three names. No charges.","A market porter, a delivery driver, and a bookkeeper vanished. Each had a reason to visit Rowan Voss, the butcher everyone in town trusts."],
-  ["THE CASE WENT COLD","Someone moved the records.","The official search found no link to the house. Then a date in the butcher’s paperwork changed. Investigator Ellis Ward needs proof from inside."],
-  ["THE HOUSEHOLD NOTICE","Help wanted.","Voss needs somebody to keep his house while he works at the market. Ellis answers the ad under a false name. The police will check the yard bin for the case file."],
-  ["DAY ONE • MR. VOSS","Everything in its place.","“Follow the work list. Keep the house tidy. The cellar is private. I’ll be back when the shop closes.”"]
+  ["THE FIRST NIGHT • 11:46 PM","The last light in the alley.","Lenora Pike, a market porter, was walking home when the town lost power.","In the dark, the man from the butcher shop killed her. The storm swallowed the sound."],
+  ["THE HOLLOW CHRONICLE • SPECIAL EDITION","Two more killed.","In the weeks that followed, the same man killed a delivery driver and a bookkeeper.","The newspaper reported three deaths. Police had still identified no suspect."],
+  ["ROWAN VOSS • MARKET BUTCHER","A familiar face at the market.","By morning, Rowan Voss was back behind his counter. People had known him for years.","When he advertised for a live-in housekeeper, his neighbors offered to help him find one."],
+  ["HOLLOW HOUSE POLICE • CAPTAIN MIRA HALE","Find who did this.","“Three people are dead, Ellis. We still don’t know who the killer is.”","“All three handled deliveries near Hollow House. Take the housekeeping job and bring me evidence.”"],
+  ["ELLIS WARD • UNDERCOVER INVESTIGATOR","A borrowed name.","Ellis answers the ad under the name Alex Reed. Their badge and service papers stay at the station.","The police will check the yard’s trash bin for the case file. Once inside, Ellis will have to keep the house and investigate at the same time."],
+  ["HOLLOW HOUSE • THE NEXT MORNING","Everything in its place.","Voss opens the door. “Follow the work list. Put things back where you found them.”","“The cellar is private. I’ll be back when the market closes.”"]
 ];
 const moves={KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
 const held=new Set();
 const saveKey="behind-the-apron-checkpoint-v1";
+const nightDelay=13;
+const returnWarning=12;
+const suspicionRules={missedDuty:4,missedLimit:36,heardFootstep:3,heardSmallNoise:1,missingItem:10,
+  seenHiding:17,unfinished:3,timeout:7,restrictedPerSecond:25,alert:68};
 const proofGroups=[
   ["Victim identified",["watch","locket","trophy"]],
   ["Workshop connection",["ledger","certificates","trace","receipt","rack"]]
@@ -19,15 +25,19 @@ const tasks={
   lock:{description:"Match the three markings on the drawer latch.",options:["Circle","Diamond","Square"],order:[2,0,1]}
 };
 let state;
-let storyIndex=0;
+let storyIndex=-1;
 let storyStarted=performance.now();
+let storyComplete=false;
+let storyLines=[];
+let nextThunder=0;
+let lastThunder=-Infinity;
 let dialog=null;
 let lastFrame=performance.now();
 let uiAt=0;
 
 function fresh() {
   return {
-    status:"intro",time:0,closeAt:77+Math.random()*28,night:false,returned:false,attempts:3,
+    status:"intro",time:0,closeAt:195+Math.random()*40,night:false,returned:false,attempts:3,
     suspicion:0,key:false,finished:[],found:[],linked:[],explored:["foyer"],disturbed:[],ripples:[],
     player:{floor:0,x:560,y:577,dir:{x:0,y:-1},moving:false,hidden:null,nextStep:0},
     npc:{floor:-1,x:557,y:720,dir:{x:0,y:-1},moving:false,mode:"At the market",nextStep:0,
@@ -51,9 +61,14 @@ function setup(saved) {
   state.npc.routeAt=0;
   state.ripples=[];
   sound.unlock();
+  sound.storm(false);
   sound.atmosphere(state.night,true);
   $("intro").hidden=true;
-  for(const id of ["notebookButton","location","prompt","restart"]) $(id).hidden=false;
+  $("gameLayout").classList.remove("prologue");
+  $("gameHud").hidden=false;
+  $("gameControls").hidden=false;
+  screen.setAttribute("aria-label","Local view of Hollow House");
+  for(const id of ["notebookButton","location","prompt","restart","floorPlan"]) $(id).hidden=false;
   closeModal();
   held.clear();
   if(!saved) notify("Explore the house and finish chores before Voss returns.");
@@ -63,19 +78,55 @@ function notify(message) {
   state.message=message;
   state.messageUntil=state.time+4.6;
 }
-function changeSuspicion(amount) {
+function changeSuspicion(amount,reason) {
   const previous=state.suspicion;
   state.suspicion=clamp(state.suspicion+amount,0,100);
-  if(previous<68&&state.suspicion>=68) sound.play("alert");
+  if(reason&&state.suspicion>previous) {
+    const existing=state.suspicionEvent;
+    if(existing?.reason===reason&&state.time-existing.at<1.2) {
+      existing.points+=state.suspicion-previous;
+      existing.at=state.time;
+    } else {
+      state.suspicionEvent={reason,points:state.suspicion-previous,at:state.time};
+    }
+  }
+  if(previous<suspicionRules.alert&&state.suspicion>=suspicionRules.alert) sound.play("alert");
 }
 function storyPanel() {
-  const [label,title]=story[storyIndex];
+  const [label,title,...lines]=story[storyIndex]??[
+    "HOLLOW HOUSE POLICE • CASE FILE 07","The night the rain came",
+    "Start the prologue to hear the storm and follow the investigation."
+  ];
   $("storyLabel").textContent=label;
   $("storyTitle").textContent=title;
-  $("nextStory").textContent=storyIndex===story.length-1?"Begin shift":"Continue";
-  $("resume").hidden=!readSave();
+  $("storyText").replaceChildren();
+  storyLines=lines.map(value=>{
+    const element=document.createElement("p");
+    element.className="story-line";
+    $("storyText").append(element);
+    return {element,value};
+  });
+  storyComplete=storyIndex<0;
+  $("nextStory").textContent=storyComplete?"Start prologue":"Reveal text";
+  $("resume").hidden=storyIndex>=0||!readSave();
+  screen.setAttribute("aria-label",title);
   storyStarted=performance.now();
-  drawStory(storyIndex);
+  if(storyComplete) revealStory();
+}
+function revealStory() {
+  for(const {element,value} of storyLines) element.textContent=value;
+  storyComplete=true;
+  $("nextStory").textContent=storyIndex<0?"Start prologue":storyIndex===story.length-1?"Begin shift":"Continue";
+}
+function typeStory(now) {
+  if(storyComplete) return;
+  let remaining=now-storyStarted;
+  for(const {element,value} of storyLines) {
+    const line=value.slice(0,Math.max(0,Math.floor(remaining/24)));
+    if(element.textContent!==line) element.textContent=line;
+    remaining-=value.length*24+450;
+  }
+  if(remaining>=-450) revealStory();
 }
 function addButton(target,label,fn,primary=false) {
   const button=document.createElement("button");
@@ -109,7 +160,7 @@ function closeModal() {
 }
 function cancelModal() {
   if(dialog?.type==="task" && dialog.progress>0) {
-    changeSuspicion(3);
+    if(state.returned) changeSuspicion(suspicionRules.unfinished,"Left a chore unfinished after Voss returned");
     notify("The task is unfinished.");
   }
   closeModal();
@@ -124,7 +175,7 @@ function hiding(s) {
       npc.interest={x:s.x,y:s.y};
       npc.holdUntil=state.time+3;
       npc.wait=0;
-      changeSuspicion(17);
+      changeSuspicion(suspicionRules.seenHiding,"Voss saw you hide");
     }
     state.player.hidden=s.id;
     notify("Hidden. Listen for footsteps. E to leave.");
@@ -170,17 +221,14 @@ function record(s,method) {
   const [id,name]=s.clue;
   if(!state.found.includes(id)) state.found.push(id);
   if(method==="take"&&!state.disturbed.includes(s.id)) state.disturbed.push(s.id);
-  if(method==="swap"||method==="photo") changeSuspicion(method==="swap"?2:0);
-  if(method==="take") changeSuspicion(7);
   sound.play("good");
   closeModal();
   notify(name+" logged"+(method==="swap"?" • matching item left in place.":"."));
 }
-function investigate(s) {
+function investigate(s,fromChore=false) {
   if(s.key) {
     if(state.key) return notify("You already have the bedroom key.");
     state.key=true;
-    changeSuspicion(7);
     sound.play("good");
     closeModal();
     return notify("Bedroom Key acquired. It opens the kitchen trapdoor at night.");
@@ -191,8 +239,12 @@ function investigate(s) {
     if(!state.night) return notify("The drawer stays closed until night.");
     return runTask(s,"lock");
   }
-  if(!s.portable) return record(s,s.photo?"photo":"collect");
-  const {body,buttons}=showModal("evidence","EVIDENCE FOUND",s.clue[1]);
+  if(!s.portable) {
+    record(s,s.photo?"photo":"collect");
+    if(fromChore) notify("Found during your chore: "+s.clue[1]+".");
+    return;
+  }
+  const {body,buttons}=showModal("evidence",fromChore?"FOUND WHILE WORKING":"EVIDENCE FOUND",s.clue[1]);
   paragraph(body,s.clue[2]);
   addButton(buttons,"Photograph",()=>record(s,"photo"),true);
   addButton(buttons,"Take and swap",()=>record(s,"swap"));
@@ -230,9 +282,8 @@ function stepTask(index) {
   const puzzle=tasks[mode];
   if(index!==puzzle.order[dialog.progress]) {
     dialog.clean=false;
-    changeSuspicion(2);
     noise(state.player,65);
-    sound.play("alert");
+    sound.play("door");
     return;
   }
   dialog.progress++;
@@ -244,6 +295,10 @@ function stepTask(index) {
   changeSuspicion(dialog.clean?-8:-3);
   sound.play("good");
   closeModal();
+  if(s.clue&&!state.found.includes(s.clue[0])&&(!s.night||state.night)) {
+    notify("Chore complete. You found a clue while working.");
+    return investigate(s,true);
+  }
   notify(s.task+" complete.");
 }
 function closestStation() {
@@ -316,6 +371,23 @@ function openNotebook() {
   addButton(buttons,"Close notebook",closeModal,true);
 }
 
+function openFloorPlan() {
+  if(state.status!=="playing") return;
+  if(dialog?.type==="plan") return closeModal();
+  if(dialog) cancelModal();
+  const {body,buttons}=showModal("plan","FLOOR PLAN",floors[state.player.floor].name);
+  const plan=document.createElement("canvas");
+  plan.width=700;
+  plan.height=490;
+  plan.className="plan";
+  plan.setAttribute("aria-label","Floor plan with explored room names, doorways, stairs, and your current position");
+  plan.setAttribute("role","img");
+  body.append(plan);
+  drawFloorPlan(state,plan);
+  paragraph(body,"Mint dot: you. Gold marker: stairs or hatch. Pink marker: dead-drop. Shaded rooms are unexplored.");
+  addButton(buttons,"Close floor plan",closeModal,true);
+}
+
 function capture() {
   if(state.status!=="playing") return;
   state.transition=false;
@@ -350,9 +422,14 @@ function newGame() {
   closeModal();
   $("fade").classList.remove("on");
   $("intro").hidden=false;
-  for(const id of ["notebookButton","location","prompt","restart","toast"]) $(id).hidden=true;
+  $("gameLayout").classList.add("prologue");
+  $("gameHud").hidden=true;
+  $("gameControls").hidden=true;
+  for(const id of ["notebookButton","location","prompt","restart","toast","floorPlan"]) $(id).hidden=true;
   sound.atmosphere(false,false);
-  storyIndex=0;
+  sound.storm(false);
+  storyIndex=-1;
+  lastThunder=-Infinity;
   storyPanel();
   updateHud();
 }
@@ -435,7 +512,7 @@ function noise(source,radius,npcNoise=false) {
   npc.interest={x:source.x,y:source.y};
   npc.holdUntil=state.time+4;
   npc.wait=0;
-  changeSuspicion(radius>=70?4:1);
+  changeSuspicion(radius>=70?suspicionRules.heardFootstep:suspicionRules.heardSmallNoise,"Voss heard a nearby noise");
 }
 function movePlayer(dt) {
   const p=state.player;
@@ -490,7 +567,7 @@ function crossFloor(npc,destination) {
 }
 function audit() {
   const missing=dutyIds.filter(id=>!state.finished.includes(id)).length;
-  changeSuspicion(Math.min(42,missing*4));
+  changeSuspicion(Math.min(suspicionRules.missedLimit,missing*suspicionRules.missedDuty),"Unfinished duties when Voss returned");
   if(missing) notify("Voss noticed "+missing+" unfinished "+(missing===1?"duty.":"duties."));
 }
 function moveNpc(dt) {
@@ -503,19 +580,19 @@ function moveNpc(dt) {
   const misplacement=stations.find(s=>npc.floor===s.floor&&state.disturbed.includes(s.id)&&distance(npc,s)<42);
   if(misplacement) {
     state.disturbed=state.disturbed.filter(id=>id!==misplacement.id);
-    changeSuspicion(10);
+    changeSuspicion(suspicionRules.missingItem,"Voss noticed a missing item");
     notify("Voss noticed something out of place.");
   }
   if(seen) {
-    changeSuspicion((restricted?34:state.suspicion>=68?16:-3)*dt);
+    changeSuspicion((restricted?suspicionRules.restrictedPerSecond:state.suspicion>=suspicionRules.alert?12:-2)*dt,restricted?"Voss saw you in a restricted room":"Voss recognized you while on alert");
     if(restricted||state.suspicion>=55) {
       npc.interest={x:p.x,y:p.y};
       npc.holdUntil=state.time+5;
       npc.wait=0;
     }
-    if(state.suspicion>=68&&distance(npc,p)<39) return capture();
+    if(state.suspicion>=suspicionRules.alert&&distance(npc,p)<39) return capture();
   } else {
-    changeSuspicion(-2.1*dt);
+    changeSuspicion(-.8*dt);
   }
   const destination=plannedFloor();
   const sleeping=state.night&&destination===1&&Math.floor((state.time-state.closeAt)/24)%6===2;
@@ -528,9 +605,9 @@ function moveNpc(dt) {
   let goal;
   let speed=79;
   if(npc.interest) {
-    npc.mode=state.suspicion>=68?"Alert":"Investigating";
+    npc.mode=state.suspicion>=suspicionRules.alert?"Alert":"Investigating";
     goal=npc.interest;
-    speed=state.suspicion>=68?146:108;
+    speed=state.suspicion>=suspicionRules.alert?146:108;
   } else {
     npc.mode=state.suspicion>=45?"Observant":"On patrol";
     if(state.time<npc.wait) return;
@@ -575,7 +652,7 @@ function advance(dt) {
   const p=state.player;
   const room=roomAt(p.floor,p.x,p.y)?.id??"yard";
   if(!state.explored.includes(room)) state.explored.push(room);
-  if(!state.returned&&state.time>=state.closeAt-7&&!state.warned) {
+  if(!state.returned&&state.time>=state.closeAt-returnWarning&&!state.warned) {
     state.warned=true;
     sound.play("return");
     notify("A vehicle pulls into the driveway. Voss is returning.");
@@ -586,7 +663,7 @@ function advance(dt) {
     sound.play("door");
     audit();
   }
-  if(!state.night&&state.time>=state.closeAt+8) {
+  if(!state.night&&state.time>=state.closeAt+nightDelay) {
     state.night=true;
     sound.atmosphere(true,true);
     notify("Nightfall. The cellar can now be opened with the Bedroom Key.");
@@ -595,7 +672,7 @@ function advance(dt) {
   moveNpc(dt);
   state.ripples=state.ripples.filter(r=>state.time-r.at<.75);
   if(dialog?.type==="task" && state.time-dialog.started>=15) {
-    changeSuspicion(9);
+    if(state.returned) changeSuspicion(suspicionRules.timeout,"A chore timed out after Voss returned");
     closeModal();
     notify("The task timed out. You can try again.");
   }
@@ -611,7 +688,7 @@ function toggleMap() {
 let dutySignature="";
 function updateHud() {
   const p=state.player;
-  const clock=state.returned?1070+Math.floor((state.time-state.closeAt)*1.3):535+Math.floor(state.time/state.closeAt*535);
+  const clock=state.returned?1070+Math.floor((state.time-state.closeAt)*.52):535+Math.floor(state.time/state.closeAt*535);
   const hour=Math.floor(clock/60)%24;
   $("clock").textContent=String(hour%12||12).padStart(2,"0")+":"+String(clock%60).padStart(2,"0")+(hour>=12?" PM":" AM");
   $("phase").textContent="DAY "+(1+Math.floor(clock/1440))+" • "+(state.status==="intro"?"ARRIVAL":state.night?"NIGHT":state.returned?"DUSK":"WORK SHIFT");
@@ -619,6 +696,10 @@ function updateHud() {
   $("suspicion").textContent=Math.round(state.suspicion)+"%";
   $("meter").value=state.suspicion;
   $("butcherState").textContent="Voss · "+state.npc.mode;
+  const event=state.suspicionEvent;
+  $("suspicionReason").textContent=event
+    ? "Last increase: "+event.reason+" (+"+Math.max(1,Math.round(event.points))+"%)."
+    : "Unfinished duties, heard noise, missing items, and being seen in restricted rooms raise suspicion.";
   $("location").textContent=roomAt(p.floor,p.x,p.y)?.name??"Exterior Yard";
   $("mapLabel").textContent=floors[p.floor].name+" • explored rooms";
   const s=closestStation();
@@ -669,11 +750,17 @@ document.addEventListener("visibilitychange",()=>held.clear());
 $("nextStory").addEventListener("click",()=>{
   sound.unlock();
   sound.play("click");
+  if(storyIndex<0) {
+    sound.storm(true);
+    nextThunder=performance.now()+650;
+  } else if(!storyComplete) {
+    return revealStory();
+  }
   if(storyIndex===story.length-1) return setup();
   storyIndex++;
+  if(storyIndex===story.length-1) sound.storm(false);
   storyPanel();
 });
-$("skipStory").addEventListener("click",()=>setup());
 $("resume").addEventListener("click",()=>setup(readSave()));
 $("sound").addEventListener("click",()=>{
   const on=sound.toggle();
@@ -682,19 +769,36 @@ $("sound").addEventListener("click",()=>{
   if(on) sound.play("click");
 });
 $("toggleMap").addEventListener("click",toggleMap);
+$("floorPlan").addEventListener("click",openFloorPlan);
 $("notebookButton").addEventListener("click",()=>{
   if(state.status==="playing") openNotebook();
 });
 $("restart").addEventListener("click",newGame);
 
+for(const rule of [
+  "+"+suspicionRules.missedDuty+"% per unfinished assigned chore when Voss returns (up to "+suspicionRules.missedLimit+"%).",
+  "+"+suspicionRules.heardSmallNoise+"–"+suspicionRules.heardFootstep+"% if Voss hears a nearby noise. Shift makes footsteps quieter.",
+  "+"+suspicionRules.missingItem+"% if Voss notices a missing item, or +"+suspicionRules.seenHiding+"% if he sees you enter a hiding spot.",
+  "After his return, an abandoned chore can add +"+suspicionRules.unfinished+"% and a timed-out chore adds +"+suspicionRules.timeout+"%.",
+  "Being seen in a restricted room adds up to "+suspicionRules.restrictedPerSecond+"% per second. At "+suspicionRules.alert+"%, he can catch you if he gets close and sees you.",
+  "Finish chores or break line of sight to let suspicion fall."
+]) {
+  const row=document.createElement("li");
+  row.textContent=rule;
+  $("suspicionRules").append(row);
+}
+
 function frame(now) {
   const dt=Math.min(.05,(now-lastFrame)/1000);
   lastFrame=now;
   if(state.status==="intro") {
-    const message=story[storyIndex][2];
-    const length=Math.floor((now-storyStarted)/22)+1;
-    const visible=message.slice(0,length);
-    if($("storyText").textContent!==visible) $("storyText").textContent=visible;
+    typeStory(now);
+    if(storyIndex>=0&&storyIndex<story.length-1&&now>=nextThunder) {
+      lastThunder=now;
+      nextThunder=now+6800+Math.random()*4200;
+      sound.thunder();
+    }
+    drawStory(storyIndex,now/1000,(now-storyStarted)/1000,(now-lastThunder)/1000);
   } else {
     if(state.status==="playing") advance(dt);
     drawWorld(state,now/1000);

@@ -5,6 +5,8 @@ const sound = (() => {
   let master;
   let ambience;
   let ambienceGain;
+  let rainBuffer;
+  let rainGain;
   let muted=false;
   function unlock() {
     if (!context && window.AudioContext) {
@@ -61,8 +63,46 @@ const sound = (() => {
     ambienceGain.gain.setTargetAtTime(active?(night?.055:.018):0,context.currentTime,.5);
     ambience.frequency.setTargetAtTime(night?44:51,context.currentTime,.5);
   }
+  function storm(active) {
+    if(!context) return;
+    if(active&&!rainBuffer) {
+      rainBuffer=context.createBuffer(1,context.sampleRate*3,context.sampleRate);
+      const data=rainBuffer.getChannelData(0);
+      for(let i=0;i<data.length;i++) data[i]=Math.random()*2-1;
+      const rain=context.createBufferSource();
+      rain.buffer=rainBuffer;
+      rain.loop=true;
+      const filter=context.createBiquadFilter();
+      filter.type="bandpass";
+      filter.frequency.value=1400;
+      filter.Q.value=.4;
+      rainGain=context.createGain();
+      rainGain.gain.value=0;
+      rain.connect(filter).connect(rainGain).connect(master);
+      rain.start();
+    }
+    if(rainGain) rainGain.gain.setTargetAtTime(active?.11:0,context.currentTime,.14);
+  }
+  function thunder() {
+    if(!context||!rainBuffer||muted) return;
+    const at=context.currentTime;
+    const strike=context.createBufferSource();
+    strike.buffer=rainBuffer;
+    const filter=context.createBiquadFilter();
+    filter.type="lowpass";
+    filter.frequency.setValueAtTime(460,at);
+    filter.frequency.exponentialRampToValueAtTime(65,at+2);
+    const volume=context.createGain();
+    volume.gain.setValueAtTime(.001,at);
+    volume.gain.exponentialRampToValueAtTime(.55,at+.15);
+    volume.gain.exponentialRampToValueAtTime(.001,at+2.4);
+    strike.connect(filter).connect(volume).connect(master);
+    strike.start(at);
+    strike.stop(at+2.45);
+    tone(55,29,1.7,.15,"sine",.09);
+  }
   return {
-    unlock,play,atmosphere,
+    unlock,play,atmosphere,storm,thunder,
     toggle() {
       muted=!muted;
       unlock();
