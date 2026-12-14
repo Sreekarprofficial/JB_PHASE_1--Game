@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A two-player, top-down undercover horror game.">
+<title>The House on Briar Lane</title>
+<link rel="stylesheet" href="style.css">
+<script src="game.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <div><div class="eyebrow">LOCAL TWO-PLAYER HORROR</div><h1>The House on Briar Lane</h1></div>
+    <button id="reset" hidden>End shift</button>
+  </header>
+  <div class="board">
+    <section class="viewport" aria-label="House map">
+      <canvas id="map" width="960" height="660" aria-label="Top-down house and grounds"></canvas>
+      <div class="overlay" id="overlay">
+        <div class="brief">
+          <div class="eyebrow" id="briefTag">THE HELP WANTED NOTICE</div>
+          <h2 id="briefTitle">He leaves at nine.</h2>
+          <p id="briefText">A butcher with a spotless reputation wants someone to keep his house. You’re the officer who answered the ad. Find three clues, keep up with the chores, and get the evidence to the front gate.</p>
+          <button id="start">Start local match</button>
+          <small>Two players share one keyboard.</small>
+        </div>
+      </div>
+    </section>
+    <aside aria-label="Match dashboard">
+      <div class="status"><span id="shift">09:00 AM</span><strong id="phase">Awaiting shift</strong></div>
+      <section class="panel">
+        <div class="eyebrow mint">INVESTIGATOR · PLAYER 1</div>
+        <div class="meters"><div>Evidence<strong id="evidence">0 / 3</strong></div><div>Suspicion<strong id="suspicion">0%</strong></div></div>
+        <progress id="danger" aria-label="Suspicion" max="100" value="0"></progress>
+        <div class="meters"><div>Cover duties<strong id="cover">0 / 5</strong></div><div>Shift chores<strong id="chores">0 / 25</strong></div></div>
+        <p id="prompt">The front gate is your extraction point.</p>
+      </section>
+      <section class="panel">
+        <div class="eyebrow rose">BUTCHER · PLAYER 2</div>
+        <p id="butcher">Wait for the shop to close. Return, inspect the house, and confront the investigator.</p>
+      </section>
+      <section class="controls">
+        <div><strong>Investigator</strong><p><kbd>WASD</kbd> Move <kbd>E</kbd> Chore / use<br><kbd>Q</kbd> Inspect / photo <kbd>R</kbd> Swap item</p></div>
+        <div><strong>Butcher</strong><p><kbd>↑↓←→</kbd> Move <kbd>Enter</kbd> Return / inspect <kbd>.</kbd> Confront</p></div>
+        <p><kbd>F</kbd> Investigator stairs <kbd>/</kbd> Butcher stairs<br>Repeat the stair key to cycle floors.</p>
+      </section>
+      <details><summary>All shift chores</summary><ol id="list"></ol></details>
+    </aside>
+  </div>
+  <footer><span><i class="dot mint"></i> Investigator</span><span><i class="dot rose"></i> Butcher</span><span>Explore all three floors and the detached garage.</span></footer>
+</main>
+</body>
+</html>

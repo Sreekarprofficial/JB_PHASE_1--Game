@@ -1,0 +1,44 @@
+THE NIGHT SHIFT AT HOLLOW HOUSE
+Game design prompt
+
+Create an original top-down 2D horror game for two players. One plays an investigator posing as a housekeeper. The other plays the homeowner, a butcher whose popularity in town has kept suspicion away from him. Build the game around ordinary work that doubles as a reason to search the house. Use readable rooms, recognizable task stations, and short interactions that can be interrupted when the other player approaches. Give the game its own characters, art, interface, and floor plan.
+
+1. STORY MODE
+
+The story opens in a fogbound market town where three people have disappeared over the course of a year. One of them, a market porter named Lenora Pike, left her sister a voice message saying that her employer wanted to discuss a missing delivery. The message ends before she gives a name. The player takes the role of investigator Ellis Ward, who suspects that the porter’s disappearance is connected to Hollow House. The house belongs to Rowan Voss, a butcher who helps run the neighborhood market.
+
+When Voss advertises for temporary household help, Ellis applies under an assumed name. The first chapter starts with a brief handover. Voss shows Ellis the work list, mentions a delivery expected that evening, and leaves for the market. Use this scene as a tutorial. Ellis puts away a delivery crate, learns how to record a clue, and discovers that the housekeeper’s room has a magnetic noticeboard.
+
+The second chapter begins when two everyday records disagree. A delivery label puts Lenora at the house on a date Voss claimed to be away. A diary entry upstairs names a witness who may still be alive. Either discovery should give Ellis enough information to choose the next room independently. Every required discovery should have an alternate route if the first source becomes unavailable.
+
+In the final chapter, Voss returns while the estate’s gate is closed for the evening delivery. Ellis has to finish the case and choose how to get it out. A complete case file identifies Lenora, ties her to the house, and establishes that Voss changed a record after she disappeared. If Ellis escapes with all three links, the epilogue follows the search for the witness. If Ellis leaves with an incomplete file, the ending identifies which link is missing. If Voss corners Ellis before the file gets out, the case remains open. Keep any violence off-screen and build tension through footsteps, lights switching off, and rooms that seem different on the second visit.
+
+2. GAMEPLAY
+
+Give each player a private role briefing. Ellis has a work list and an evidence journal. Voss has a home inspection list and can see which household stations have been used. In shared-screen play, show private information during short role-specific reveal screens. During movement, use a shared view when both players are on the same level and split the view when they separate.
+
+Divide each round into arrival, work, return, and extraction. During the work phase, Ellis chooses which tasks to do and which rooms to search. Voss spends this phase on a small market scene, finishing orders and choosing which rooms to inspect first. The return window varies between rounds. Give Ellis a warning through the sound of the driveway bell or a vehicle on the gravel. Voss should enter from the driveway so Ellis can infer where the threat is coming from.
+
+Make chores short, distinct interactions. Sort laundry by tag, put supplies into labeled pantry bins, match mugs to hooks, clear an entry mat, and restock the guest room. Each job changes the room visibly. Investigating adds a second interaction at some stations. Ellis can unfold a clothing tag before sorting the laundry or compare dates on pantry labels while putting groceries away. Record clues before a related chore changes the station. If Ellis misses that chance, provide a duplicate or corroborating source elsewhere.
+
+Suspicion increases when Voss finds overdue chores, catches Ellis in a restricted room, or spots Ellis examining a clue. Each inspection can count a given problem only once. Completing a pending job can lower suspicion, while a direct sighting takes longer to fade. At high suspicion, Voss can confront Ellis at close range with a clear line of sight. Ellis can break sight around corners or take a different exit. Let both players see when a confrontation is available and when its cooldown ends.
+
+After the return, give Ellis two escape routes. The front gate opens when the evening delivery arrives. The garden exit opens when Ellis restores power at the greenhouse. Each route should expose Ellis to a different part of the house. Award the full investigator win for leaving with a complete file and enough completed duties to preserve the cover story. Give the butcher a win for a successful confrontation or for preventing extraction before the shift ends.
+
+3. MAP TILES AND FLOOR PLAN
+
+Build the estate with square tiles and four-direction movement. Use different tile types for walkable floors, solid walls, doorways, stairs, scene transitions, and interactable furniture. Doors and stairs should remain legible in dim rooms. Keep large furniture away from narrow passages and show an interaction label when a player reaches a usable tile.
+
+The ground floor has an entry hall that connects to a front sitting room, a kitchen, and a utility corridor. The kitchen and utility corridor also connect through a pantry, creating a loop. The corridor exits into the back garden. From outside, the player can circle between the front gate, the detached garage, and the greenhouse. Place the board in a small housekeeper’s room off the utility corridor and give that room a second door into the garden.
+
+The first floor has a landing, a guest bedroom, an office, and a linen closet. A back stair connects the linen closet to the utility corridor. Roof access sits at the far end of the landing. The rooftop has a covered maintenance area and a viewpoint over the driveway, giving it a gameplay purpose even after its clue has been found. Provide a floor indicator and clear names for both staircases.
+
+4. MAGNET ITEMS
+
+Use “magnet items” as pieces of evidence that Ellis can pin to the board. Include a delivery-label photograph, a handwritten diary excerpt, a photograph from the market, a copied appointment date, a household inventory entry, and a recorded witness tip represented by a transcript card. Put candidates in different areas. For example, a photo in the garage and a labeled coat in the linen closet can both help establish identity. Each item needs a title, a source room, a short description of what it proves, and a visible distinction between an observation and a confirmed link.
+
+5. WHAT THE MAGNET BOARD SHOULD INCLUDE
+
+Give the board three columns labeled Identity, Presence, and Altered Record. Let players place cards by dragging or by using keyboard controls. If a card belongs elsewhere, explain the connection in plain language and allow another attempt. Let players review discovered clues in their portable journal. Visiting the board should be a choice about when to assemble the case, and a final route prompt should explain what is still needed before departure.
+
+Include a removable work list, a marked floor plan, and an evidence summary. The work list shows what Ellis has completed and what is due next. The floor plan shows rooms and stairs Ellis has visited. The summary records which claims are supported and which still need evidence. Finish with a results screen that lists the ending, the decisive clues, the completed duties, and what gave Ellis away if the cover was blown.

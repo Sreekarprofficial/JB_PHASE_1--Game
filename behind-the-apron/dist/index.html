@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="A single-player stealth mystery in a butcher's manor.">
+  <title>Behind the Apron</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="estate.js" defer></script>
+  <script src="audio.js" defer></script>
+  <script src="view.js" defer></script>
+  <script src="game.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand"><p>HOLLOW HOUSE • CASE FILE 07</p><h1>Behind the Apron</h1></div>
+    <div class="actions"><button id="notebookButton" hidden>Notebook <kbd>Tab</kbd></button><button id="sound" aria-pressed="true">Sound on</button></div>
+  </header>
+  <div class="layout">
+    <section class="stage" aria-label="Game">
+      <canvas id="screen" width="900" height="590" aria-label="Local view of Hollow House" tabindex="0"></canvas>
+      <div id="location" class="location" hidden></div>
+      <div id="prompt" class="prompt" hidden></div>
+      <div id="toast" class="toast" role="status" hidden></div>
+      <div id="fade" class="fade"></div>
+      <div class="overlay intro" id="intro">
+        <div class="dialog">
+          <p class="eyebrow" id="storyLabel"></p>
+          <h2 id="storyTitle"></h2>
+          <p id="storyText"></p>
+          <div class="actions"><button class="primary" id="nextStory">Continue</button><button id="skipStory">Skip intro</button><button id="resume" hidden>Load checkpoint</button></div>
+        </div>
+      </div>
+      <div class="overlay" id="modal" hidden><section class="dialog" role="dialog" tabindex="-1" aria-labelledby="modalTitle"><p class="eyebrow" id="modalLabel"></p><h2 id="modalTitle"></h2><div id="modalContent"></div><div class="actions" id="modalButtons"></div></section></div>
+    </section>
+    <aside aria-label="Case status">
+      <div class="card shift"><div><span class="eyebrow" id="phase">DAY 1 • ARRIVAL</span><strong id="clock">08:55 AM</strong></div><span id="lives">3 attempts</span></div>
+      <div class="card"><div class="row"><span class="eyebrow">SUSPICION</span><strong id="suspicion">0%</strong></div><progress id="meter" value="0" max="100"></progress><p id="butcherState">Awaiting arrival</p></div>
+      <div class="card"><div class="row"><span class="eyebrow">FLOOR MAP</span><button id="toggleMap" aria-expanded="true">Hide</button></div><canvas id="mini" width="246" height="137" aria-label="Map of explored areas"></canvas><p id="mapLabel">Explored rooms</p></div>
+      <div class="card"><div class="row"><span class="eyebrow">SHIFT DUTIES</span><strong id="count">0 / 0</strong></div><ul id="duties"></ul><p id="objective">Answer the household notice.</p></div>
+    </aside>
+  </div>
+  <footer><span><kbd>WASD</kbd> or <kbd>Arrows</kbd> Move</span><span><kbd>Shift</kbd> Sneak</span><span><kbd>E</kbd> Interact</span><span><kbd>Q</kbd> Investigate</span><span><kbd>Tab</kbd> Notebook</span><span><kbd>M</kbd> Map</span><button id="restart" hidden>Restart</button></footer>
+</main>
+</body>
+</html>
