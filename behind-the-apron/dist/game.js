@@ -19,11 +19,24 @@ const proofGroups=[
   ["Victim identified",["watch","locket","trophy"]],
   ["Workshop connection",["ledger","certificates","trace","receipt","rack"]]
 ];
-const tasks={
-  clean:{description:"Clean the marked spots in order.",options:["Left","Center","Right"],order:[0,1,2]},
-  sort:{description:"Work through the items in the displayed order.",options:["First item","Middle item","Last item"],order:[1,0,2]},
-  lock:{description:"Match the three markings on the drawer latch.",options:["Circle","Diamond","Square"],order:[2,0,1]}
+const choreSteps = {
+  sink:[["Fill the sink","tap","basin","fill"],["Move the dirty plates into the sink","plates","basin","drag"],["Scrub the first plate","sponge","basin","scrub"],["Scrub the second plate","sponge","basin","scrub"],["Rinse and rack the plates","plates","rack","drag"]],
+  hamper:[["Load the aprons into the drum","cloth","washer","drag"],["Pour detergent into the drawer","detergent","drawer","pour"],["Start the wash cycle","dial","washer","spin"],["Hang the clean aprons to dry","cloth","line","drag"]],
+  linen:[["Lay the linen flat","cloth","board","drag"],["Fold the left edge to the middle","cloth","board","fold"],["Fold the right edge over","cloth","board","fold"],["Stack the folded linen in the wardrobe","folded","shelf","drag"]],
+  shelf:[["Dust the top shelf","duster","books","scrub"],["Dust the lower shelf","duster","books","scrub"],["Put the books back in place","books","shelf","drag"]],
+  filing:[["Move the bills into the top drawer","paper","drawer","drag"],["File the invoices underneath","paper","drawer","drag"]],
+  stove:[["Place the wood in the stove","wood","stove","drag"],["Close the stove door","dial","stove","press"]],
+  island:[["Put the utensils away","cutlery","drawer","drag"],["Wipe the butcher block","rag","board","scrub"]],
+  trap:[["Sweep the crumbs off the hatch","broom","hatch","scrub"],["Put the sweepings in the bin","bag","bin","drag"]],
+  hutch:[["Polish the silverware","rag","cutlery","scrub"],["Set it back in the cabinet","cutlery","shelf","drag"]],
+  table:[["Clear the plates","plates","rack","drag"],["Wipe the table","rag","board","scrub"]],
+  foyer:[["Sweep the front tiles","broom","tiles","scrub"],["Dust the side table","duster","board","scrub"]],
+  roses:[["Water the roses","watering","roses","pour"],["Clear the fallen leaves","broom","roses","scrub"]],
+  bin:[["Drop the kitchen bag into the bin","bag","bin","drag"],["Drop the laundry bag into the bin","bag","bin","drag"],["Close the lid","dial","bin","press"]],
+  bath:[["Scrub around the bathtub","sponge","tub","scrub"],["Rinse the vanity basin","tap","basin","fill"],["Hang the towel","cloth","line","drag"]]
 };
+const latch = { options:["Circle","Diamond","Square"],order:[2,0,1] };
+const workbenchLimit=50;
 let state;
 let storyIndex=-1;
 let storyStarted=performance.now();
@@ -221,6 +234,7 @@ function record(s,method) {
   const [id,name]=s.clue;
   if(!state.found.includes(id)) state.found.push(id);
   if(method==="take"&&!state.disturbed.includes(s.id)) state.disturbed.push(s.id);
+  if(!$("caseNotebook").hidden) renderNotebook();
   sound.play("good");
   closeModal();
   notify(name+" logged"+(method==="swap"?" • matching item left in place.":"."));
@@ -229,6 +243,7 @@ function investigate(s,fromChore=false) {
   if(s.key) {
     if(state.key) return notify("You already have the bedroom key.");
     state.key=true;
+    if(!$("caseNotebook").hidden) renderNotebook();
     sound.play("good");
     closeModal();
     return notify("Bedroom Key acquired. It opens the kitchen trapdoor at night.");
@@ -239,6 +254,7 @@ function investigate(s,fromChore=false) {
     if(!state.night) return notify("The drawer stays closed until night.");
     return runTask(s,"lock");
   }
+  if(s.id==="cold") return runTask(s,"lock");
   if(!s.portable) {
     record(s,s.photo?"photo":"collect");
     if(fromChore) notify("Found during your chore: "+s.clue[1]+".");
@@ -252,35 +268,114 @@ function investigate(s,fromChore=false) {
   addButton(buttons,"Back",closeModal);
 }
 function runTask(s,mode=s.mode) {
-  const puzzle=tasks[mode];
-  const {body,buttons}=showModal("task",mode==="lock"?"RESTRICTED DRAWER":"COVER DUTY",mode==="lock"?"Match the latch":s.task);
+  const steps=choreSteps[s.id];
+  if(mode!=="lock"&&!steps) return;
+  lastWorkbench=s.id;
+  const lockTitle=s.id==="cold"?"Cold Storage Evidence Crate":"Filing Cabinet";
+  const {body,buttons}=showModal("task",mode==="lock"?"MATCH THE LATCH":"COVER DUTY",mode==="lock"?lockTitle:s.task);
   dialog.station=s;
   dialog.mode=mode;
+  dialog.steps=steps;
   dialog.progress=0;
   dialog.started=state.time;
   dialog.clean=true;
-  paragraph(body,puzzle.description);
-  paragraph(body,"Order: "+puzzle.order.map(i=>puzzle.options[i]).join(" · "));
   const progress=document.createElement("p");
+  progress.className="task-status";
   body.append(progress);
   dialog.readout=progress;
-  const choices=document.createElement("div");
-  choices.className="task-options";
-  body.append(choices);
-  puzzle.options.forEach((label,index)=>addButton(choices,(index+1)+" · "+label,()=>stepTask(index)));
+  if(mode==="lock") {
+    paragraph(body,"Match the markings on the latch: Square, Circle, Diamond.");
+    latch.options.forEach((label,index)=>addButton(buttons,(index+1)+" · "+label,()=>stepTask(index)));
+  } else {
+    const task=dialog;
+    const canvas=document.createElement("canvas");
+    canvas.width=560;
+    canvas.height=218;
+    canvas.className="workbench";
+    canvas.setAttribute("aria-label","Animated chore workbench. Drag between the marked spots or use the action button.");
+    body.append(canvas);
+    task.canvas=canvas;
+    task.instruction=document.createElement("p");
+    task.instruction.className="task-instruction";
+    body.append(task.instruction);
+    task.action=addButton(buttons,"",()=>workbenchAction(task),true);
+    const position=event=>{
+      const rect=canvas.getBoundingClientRect();
+      return {x:(event.clientX-rect.left)*canvas.width/rect.width,y:(event.clientY-rect.top)*canvas.height/rect.height};
+    };
+    canvas.addEventListener("pointerdown",event=>{
+      if(dialog!==task||task.animation||!event.isPrimary) return;
+      const point=position(event);
+      if(Math.hypot(point.x-132,point.y-107)>66) return;
+      task.pointer={...point,id:event.pointerId};
+      canvas.setPointerCapture(event.pointerId);
+    });
+    canvas.addEventListener("pointermove",event=>{
+      if(task.pointer?.id===event.pointerId) Object.assign(task.pointer,position(event));
+    });
+    canvas.addEventListener("pointerup",event=>{
+      const point=position(event);
+      const dragged=task.pointer?.id===event.pointerId;
+      task.pointer=null;
+      if(task.animation) return;
+      const target=Math.hypot(point.x-420,point.y-111)<76;
+      if(target&&(dragged||task.selected)) {
+        task.selected=false;
+        workbenchAction(task);
+      } else if(dragged&&Math.hypot(point.x-132,point.y-107)<66) {
+        if(["press","spin","fill"].includes(steps[task.progress][3])) workbenchAction(task);
+        else task.selected=true;
+      }
+    });
+    canvas.addEventListener("pointercancel",()=>{task.pointer=null;});
+    updateWorkbenchStep(task);
+  }
   addButton(buttons,"Leave task",cancelModal);
   updateTaskReadout();
 }
 function updateTaskReadout() {
   if(dialog?.type==="task") {
-    dialog.readout.textContent=dialog.progress+" / 3 • "+Math.max(0,Math.ceil(15-state.time+dialog.started))+"s";
+    const total=dialog.mode==="lock"?latch.order.length:dialog.steps.length;
+    const limit=dialog.mode==="lock"?15:workbenchLimit;
+    dialog.readout.textContent=dialog.progress+" / "+total+" steps • "+Math.max(0,Math.ceil(limit-state.time+dialog.started))+"s";
   }
+}
+function updateWorkbenchStep(task) {
+  const [label,,,verb]=task.steps[task.progress];
+  task.action.textContent="1 · "+label;
+  task.action.disabled=Boolean(task.animation);
+  task.instruction.textContent=task.animation?"Working…"
+    : ["press","spin","fill"].includes(verb)?"Click the left control or press 1.":"Drag the item to the highlighted area, or press 1.";
+}
+function workbenchAction(task) {
+  if(dialog!==task||task.animation) return;
+  const verb=task.steps[task.progress][3];
+  const duration=verb==="spin"?1.85:verb==="fill"||verb==="pour"?.82:.56;
+  task.selected=false;
+  task.animation={at:state.time,duration};
+  sound.play(verb==="spin"?"washer":["scrub","pour","fill"].includes(verb)?"water":"click");
+  noise(state.player,verb==="spin"?54:30);
+  updateWorkbenchStep(task);
+}
+function finishTask(task) {
+  const s=task.station;
+  if(!state.finished.includes(s.id)) state.finished.push(s.id);
+  changeSuspicion(task.clean?-8:-3);
+  sound.play("good");
+  closeModal();
+  if(s.clue&&!state.found.includes(s.clue[0])&&(!s.night||state.night)) {
+    notify("Chore complete. You found a clue while working.");
+    return investigate(s,true);
+  }
+  notify(s.task+" complete.");
 }
 function stepTask(index) {
   if(dialog?.type!=="task") return;
-  const {station:s,mode}=dialog;
-  const puzzle=tasks[mode];
-  if(index!==puzzle.order[dialog.progress]) {
+  if(dialog.mode!=="lock") {
+    if(index===0) workbenchAction(dialog);
+    return;
+  }
+  if(index!==latch.order[dialog.progress]) {
     dialog.clean=false;
     noise(state.player,65);
     sound.play("door");
@@ -289,17 +384,23 @@ function stepTask(index) {
   dialog.progress++;
   sound.play("click");
   noise(state.player,35);
-  if(dialog.progress<3) return updateTaskReadout();
-  if(mode==="lock") return record(s,"collect");
-  if(!state.finished.includes(s.id)) state.finished.push(s.id);
-  changeSuspicion(dialog.clean?-8:-3);
-  sound.play("good");
-  closeModal();
-  if(s.clue&&!state.found.includes(s.clue[0])&&(!s.night||state.night)) {
-    notify("Chore complete. You found a clue while working.");
-    return investigate(s,true);
+  if(dialog.progress===latch.order.length) record(dialog.station,"collect");
+  else updateTaskReadout();
+}
+function advanceWorkbench() {
+  const task=dialog;
+  if(task?.type!=="task") return;
+  if(task.animation&&state.time>=task.animation.at+task.animation.duration) {
+    task.animation=null;
+    task.progress++;
+    if(task.progress===task.steps.length) return finishTask(task);
+    updateWorkbenchStep(task);
   }
-  notify(s.task+" complete.");
+  if(state.time-task.started>=(task.mode==="lock"?15:workbenchLimit)) {
+    if(state.returned) changeSuspicion(suspicionRules.timeout,"A chore timed out after Voss returned");
+    closeModal();
+    notify("The task timed out. You can try again.");
+  }
 }
 function closestStation() {
   const p=state.player;
@@ -317,7 +418,7 @@ function closestStation() {
 function optionsFor(s) {
   const choices=[];
   if(s.task&&!state.finished.includes(s.id)) choices.push([s.task,()=>runTask(s)]);
-  if(s.key||s.clue) choices.push([s.key?"Take key":"Investigate",()=>investigate(s)]);
+  if(s.key||s.clue) choices.push([s.key?"Take key":s.id==="cold"?"Open evidence crate":"Investigate",()=>investigate(s)]);
   if(s.hide) choices.push(["Hide",()=>hiding(s)]);
   if(s.travel) choices.push([s.gated?"Open trapdoor":"Change level",()=>travel(s)]);
   if(s.save) choices.push(["Save checkpoint",()=>{closeModal();saveCheckpoint();}],["Open notebook",openNotebook]);
@@ -339,11 +440,30 @@ function interact(quickSearch=false) {
   addButton(buttons,"Back",closeModal);
 }
 
+let lastWorkbench=null;
+function approachWorkbench() {
+  if(state.transition||state.player.hidden||state.status!=="playing") return;
+  const s=closestStation();
+  if(!s||s.id!==lastWorkbench) lastWorkbench=null;
+  if(dialog||!s?.task||distance(state.player,s)>32||s.id===lastWorkbench||state.finished.includes(s.id)) return;
+  lastWorkbench=s.id;
+  runTask(s);
+}
+
 function openNotebook() {
-  if(dialog?.type==="notebook") return closeModal();
   if(dialog) cancelModal();
-  const {body,buttons}=showModal("notebook","ELLIS WARD • CASE FILE","Investigation Notebook");
-  paragraph(body,"Dead-drop checklist: Cold Storage Evidence and any two supporting clues marked ★.");
+  const notebook=$("caseNotebook");
+  notebook.hidden=!notebook.hidden;
+  $("notebookButton").setAttribute("aria-expanded",String(!notebook.hidden));
+  if(!notebook.hidden) {
+    renderNotebook();
+    notebook.scrollIntoView({block:"nearest"});
+  }
+}
+function renderNotebook() {
+  const body=$("caseNotes");
+  body.replaceChildren();
+  paragraph(body,"Dead-drop: cold storage evidence and two clues marked ★.");
   if(state.key) paragraph(body,"Keyring: Bedroom Key.");
   const list=document.createElement("ul");
   list.className="notes";
@@ -358,34 +478,24 @@ function openNotebook() {
   for(const [name,ids] of proofGroups) {
     if(state.linked.includes(name)) paragraph(body,"Linked: "+name);
     else if(state.found.includes("cold")&&ids.some(id=>state.found.includes(id))) {
-      addButton(buttons,"Link "+name.toLowerCase(),()=>{
+      addButton(body,"Link "+name.toLowerCase(),()=>{
         state.linked.push(name);
         sound.play("good");
-        dialog=null;
-        openNotebook();
+        renderNotebook();
       });
     }
   }
-  const remaining=dutyIds.filter(id=>!state.finished.includes(id));
-  paragraph(body,remaining.length?"Remaining duties: "+remaining.map(id=>stations.find(s=>s.id===id).task).join(", ")+".":"Assigned duties complete.");
-  addButton(buttons,"Close notebook",closeModal,true);
 }
 
 function openFloorPlan() {
   if(state.status!=="playing") return;
-  if(dialog?.type==="plan") return closeModal();
-  if(dialog) cancelModal();
-  const {body,buttons}=showModal("plan","FLOOR PLAN",floors[state.player.floor].name);
-  const plan=document.createElement("canvas");
-  plan.width=700;
-  plan.height=490;
-  plan.className="plan";
-  plan.setAttribute("aria-label","Floor plan with explored room names, doorways, stairs, and your current position");
-  plan.setAttribute("role","img");
-  body.append(plan);
-  drawFloorPlan(state,plan);
-  paragraph(body,"Mint dot: you. Gold marker: stairs or hatch. Pink marker: dead-drop. Shaded rooms are unexplored.");
-  addButton(buttons,"Close floor plan",closeModal,true);
+  const plan=$("largeMap");
+  plan.hidden=!plan.hidden;
+  mini.hidden=!plan.hidden;
+  $("floorPlan").textContent=plan.hidden?"Enlarge map":"Compact map";
+  $("floorPlan").setAttribute("aria-expanded",String(!plan.hidden));
+  if(!plan.hidden) drawFloorPlan(state,plan);
+  else drawMini(state);
 }
 
 function capture() {
@@ -418,6 +528,7 @@ function finish(won) {
 }
 function newGame() {
   state=fresh();
+  lastWorkbench=null;
   held.clear();
   closeModal();
   $("fade").classList.remove("on");
@@ -425,6 +536,15 @@ function newGame() {
   $("gameLayout").classList.add("prologue");
   $("gameHud").hidden=true;
   $("gameControls").hidden=true;
+  $("caseNotebook").hidden=true;
+  $("notebookButton").setAttribute("aria-expanded","false");
+  $("largeMap").hidden=true;
+  mini.hidden=false;
+  $("mapLabel").hidden=false;
+  $("toggleMap").textContent="Hide";
+  $("toggleMap").setAttribute("aria-expanded","true");
+  $("floorPlan").textContent="Enlarge map";
+  $("floorPlan").setAttribute("aria-expanded","false");
   for(const id of ["notebookButton","location","prompt","restart","toast","floorPlan"]) $(id).hidden=true;
   sound.atmosphere(false,false);
   sound.storm(false);
@@ -670,19 +790,23 @@ function advance(dt) {
   }
   movePlayer(dt);
   moveNpc(dt);
+  if(state.status!=="playing") return;
+  approachWorkbench();
+  advanceWorkbench();
   state.ripples=state.ripples.filter(r=>state.time-r.at<.75);
-  if(dialog?.type==="task" && state.time-dialog.started>=15) {
-    if(state.returned) changeSuspicion(suspicionRules.timeout,"A chore timed out after Voss returned");
-    closeModal();
-    notify("The task timed out. You can try again.");
-  }
 }
 
 function toggleMap() {
-  mini.hidden=!mini.hidden;
-  $("toggleMap").textContent=mini.hidden?"Show":"Hide";
-  $("toggleMap").setAttribute("aria-expanded",String(!mini.hidden));
-  $("mapLabel").hidden=mini.hidden;
+  const plan=$("largeMap");
+  const hide=!mini.hidden||!plan.hidden;
+  mini.hidden=hide;
+  plan.hidden=true;
+  $("floorPlan").hidden=hide;
+  $("floorPlan").textContent="Enlarge map";
+  $("floorPlan").setAttribute("aria-expanded","false");
+  $("toggleMap").textContent=hide?"Show":"Hide";
+  $("toggleMap").setAttribute("aria-expanded",String(!hide));
+  $("mapLabel").hidden=hide;
   if(!mini.hidden) drawMini(state);
 }
 let dutySignature="";
@@ -770,6 +894,7 @@ $("sound").addEventListener("click",()=>{
 });
 $("toggleMap").addEventListener("click",toggleMap);
 $("floorPlan").addEventListener("click",openFloorPlan);
+$("closeNotes").addEventListener("click",openNotebook);
 $("notebookButton").addEventListener("click",()=>{
   if(state.status==="playing") openNotebook();
 });
@@ -802,10 +927,12 @@ function frame(now) {
   } else {
     if(state.status==="playing") advance(dt);
     drawWorld(state,now/1000);
+    if(dialog?.canvas) drawWorkbench(dialog,state.time);
   }
   if(now>=uiAt) {
     updateHud();
     if(!mini.hidden) drawMini(state);
+    if(!$("largeMap").hidden) drawFloorPlan(state,$("largeMap"));
     uiAt=now+125;
   }
   requestAnimationFrame(frame);

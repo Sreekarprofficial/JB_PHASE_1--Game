@@ -3,7 +3,7 @@
 const sound = (() => {
   let context;
   let master;
-  let ambience;
+  let ambience=[];
   let ambienceGain;
   let rainBuffer;
   let rainGain;
@@ -14,13 +14,21 @@ const sound = (() => {
       master=context.createGain();
       master.gain.value=muted?0:.42;
       master.connect(context.destination);
-      ambience=context.createOscillator();
-      ambience.type="sine";
-      ambience.frequency.value=51;
       ambienceGain=context.createGain();
       ambienceGain.gain.value=0;
-      ambience.connect(ambienceGain).connect(master);
-      ambience.start();
+      ambienceGain.connect(master);
+      ambience=[
+        [110,"triangle",.45],[164.81,"sine",.33],[220.6,"sine",.21],[55,"sine",.31]
+      ].map(([frequency,type,level])=>{
+        const oscillator=context.createOscillator();
+        oscillator.type=type;
+        oscillator.frequency.value=frequency;
+        const voice=context.createGain();
+        voice.gain.value=level;
+        oscillator.connect(voice).connect(ambienceGain);
+        oscillator.start();
+        return {oscillator,frequency};
+      });
     }
     if(context?.state==="suspended") context.resume().catch(()=>{});
   }
@@ -45,6 +53,15 @@ const sound = (() => {
     if(name==="npc") tone(86,38,.16,.14,"triangle");
     if(name==="door") tone(147,58,.40,.11,"sawtooth");
     if(name==="click") tone(300,170,.07,.06,"triangle");
+    if(name==="water") {
+      tone(420,225,.10,.08,"triangle");
+      tone(570,260,.15,.06,"sine",.12);
+      tone(440,195,.14,.05,"triangle",.23);
+    }
+    if(name==="washer") {
+      tone(56,94,.62,.16,"triangle");
+      tone(92,63,1.13,.12,"triangle",.56);
+    }
     if(name==="good") {
       tone(425,510,.21,.12,"triangle");
       tone(635,740,.27,.1,"sine",.13);
@@ -60,8 +77,10 @@ const sound = (() => {
   }
   function atmosphere(night,active) {
     if (!context) return;
-    ambienceGain.gain.setTargetAtTime(active?(night?.055:.018):0,context.currentTime,.5);
-    ambience.frequency.setTargetAtTime(night?44:51,context.currentTime,.5);
+    ambienceGain.gain.setTargetAtTime(active?(night?.24:.18):0,context.currentTime,.5);
+    for(const {oscillator,frequency} of ambience) {
+      oscillator.frequency.setTargetAtTime(night?frequency*.891:frequency,context.currentTime,1.2);
+    }
   }
   function storm(active) {
     if(!context) return;
